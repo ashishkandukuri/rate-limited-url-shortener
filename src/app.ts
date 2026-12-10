@@ -8,6 +8,8 @@ import { notFoundHandler } from './middleware/not-found.middleware.js';
 
 import { errorHandler } from './middleware/error.middleware.js';
 
+import { redirectRateLimiter } from './config/rate-limiters.js';
+
 const app = express();
 
 app.use(
@@ -28,7 +30,7 @@ app.get('/health', (req, res) => {
 app.use('/api/urls', urlRouter);
 
 // URL redirection
-app.get('/:shortCode', redirectController);
+app.get('/:shortCode', redirectRateLimiter, redirectController);
 
 // Unknown routes
 app.use(notFoundHandler);
