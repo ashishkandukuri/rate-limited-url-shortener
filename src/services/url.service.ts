@@ -7,9 +7,17 @@ import { getCachedUrl, cacheUrl } from './url-cache.service.js';
 
 import type { UrlRecord } from '../types/url.js';
 
-export async function createShortUrl(originalUrl: string): Promise<UrlRecord> {
-  // PostgreSQL remains the source of truth.
-  return createUrlRecord(originalUrl);
+export async function createShortUrl(
+  originalUrl: string,
+  userId: string | null = null
+): Promise<UrlRecord> {
+  // Create the URL in PostgreSQL, including its owner.
+  const record = await createUrlRecord(originalUrl, userId);
+
+  // Cache the newly created URL in Redis.
+  await cacheUrl(record);
+
+  return record;
 }
 
 export async function getShortUrl(

@@ -14,8 +14,7 @@ function serializeUrl(record: UrlRecord): string {
   return JSON.stringify(record);
 }
 
-// Redis returns JSON strings.
-// Convert date strings back into JavaScript Date objects.
+// Convert Redis JSON back into a URL record.
 function deserializeUrl(value: string): UrlRecord {
   const parsed = JSON.parse(value) as {
     id: string;
@@ -24,6 +23,7 @@ function deserializeUrl(value: string): UrlRecord {
     createdAt: string;
     expiresAt: string | null;
     isActive: boolean;
+    userId: string | null;
   };
 
   const createdAt = new Date(parsed.createdAt);
@@ -35,6 +35,7 @@ function deserializeUrl(value: string): UrlRecord {
     typeof parsed.shortCode !== 'string' ||
     typeof parsed.originalUrl !== 'string' ||
     typeof parsed.isActive !== 'boolean' ||
+    (parsed.userId !== null && typeof parsed.userId !== 'string') ||
     Number.isNaN(createdAt.getTime()) ||
     (expiresAt !== null && Number.isNaN(expiresAt.getTime()))
   ) {
@@ -48,6 +49,7 @@ function deserializeUrl(value: string): UrlRecord {
     createdAt,
     expiresAt,
     isActive: parsed.isActive,
+    userId: parsed.userId,
   };
 }
 

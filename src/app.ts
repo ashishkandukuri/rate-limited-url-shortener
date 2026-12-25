@@ -10,6 +10,12 @@ import { errorHandler } from './middleware/error.middleware.js';
 
 import { redirectRateLimiter } from './config/rate-limiters.js';
 
+import authRouter from './routes/auth.routes.js';
+
+import urlManagementRouter from './routes/url-management.routes.js';
+
+import analyticsRouter from './routes/analytics.routes.js';
+
 const app = express();
 
 app.use(
@@ -26,8 +32,14 @@ app.get('/health', (req, res) => {
   });
 });
 
+app.use('/api/auth', authRouter);
+
 // URL creation APIs
 app.use('/api/urls', urlRouter);
+
+app.use('/api/urls', urlManagementRouter);
+
+app.use('/api/urls', analyticsRouter);
 
 // URL redirection
 app.get('/:shortCode', redirectRateLimiter, redirectController);

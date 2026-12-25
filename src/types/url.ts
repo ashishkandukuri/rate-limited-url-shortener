@@ -5,4 +5,5 @@ export interface UrlRecord {
   createdAt: Date;
   expiresAt: Date | null;
   isActive: boolean;
+  userId: string | null;
 }

@@ -2,6 +2,8 @@ import type { Request, Response, NextFunction } from 'express';
 
 import { createShortUrl, getShortUrl } from '../services/url.service.js';
 
+import { recordUrlClick } from '../repositories/analytics.repository.js';
+
 interface CreateUrlBody {
   url?: unknown;
 }
@@ -13,7 +15,6 @@ export async function createUrlController(
 ) {
   try {
     const body = req.body as CreateUrlBody | undefined;
-
     const url = body?.url;
 
     if (typeof url !== 'string' || url.trim() === '') {
@@ -38,7 +39,10 @@ export async function createUrlController(
       });
     }
 
-    const record = await createShortUrl(parsedUrl.toString());
+    const record = await createShortUrl(
+      parsedUrl.toString(),
+      req.user?.id ?? null
+    );
 
     const baseUrl = process.env.BASE_URL ?? 'http://localhost:3000';
 
@@ -61,15 +65,17 @@ export async function redirectController(
   next: NextFunction
 ) {
   try {
-    const shortCode = req.params.shortCode;
+    const param = req.params.shortCode;
 
-    if (typeof shortCode !== 'string' || shortCode.trim() === '') {
+    const shortCode = typeof param === 'string' ? param.trim() : '';
+
+    if (!shortCode) {
       return res.status(400).json({
         error: 'Invalid short code',
       });
     }
 
-    const record = await getShortUrl(shortCode.trim());
+    const record = await getShortUrl(shortCode);
 
     if (!record || !record.isActive) {
       return res.status(404).json({
@@ -81,6 +87,17 @@ export async function redirectController(
       return res.status(410).json({
         error: 'Short URL has expired',
       });
+    }
+
+    // Record click analytics without blocking the redirect.
+    try {
+      await recordUrlClick(
+        record.id,
+        req.get('referer') ?? null,
+        req.get('user-agent') ?? null
+      );
+    } catch (analyticsError) {
+      console.error('Failed to record URL click:', analyticsError);
     }
 
     return res.redirect(302, record.originalUrl);
