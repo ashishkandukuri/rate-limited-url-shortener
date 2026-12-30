@@ -18,6 +18,10 @@ import analyticsRouter from './routes/analytics.routes.js';
 
 const app = express();
 
+// Trust the first proxy hop (e.g., Render load balancer) so req.ip
+// reflects the real client IP for rate limiting.
+app.set('trust proxy', 1);
+
 app.use(
   express.json({
     limit: '10kb',
