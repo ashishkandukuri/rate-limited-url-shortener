@@ -1,0 +1,38 @@
+# Dependencies (installed cleanly inside the container via `npm ci`)
+node_modules
+
+# Compiled output (rebuilt inside the builder stage)
+dist
+
+# Version control & CI
+.git
+.gitignore
+.github
+
+# Environment files & secrets (never copy into Docker image)
+.env
+.env.*
+
+# Tests & coverage
+tests
+coverage
+vitest.config.ts
+
+# Logs & temporary files
+*.log
+npm-debug.log*
+*.tmp
+*.temp
+
+# Editor & OS metadata
+.vscode
+.idea
+.DS_Store
+Thumbs.db
+
+# Docker & documentation files (not needed to build the app)
+Dockerfile
+.dockerignore
+docker-compose*.yml
+README.md
+migrations
