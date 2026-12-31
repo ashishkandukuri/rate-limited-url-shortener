@@ -178,6 +178,33 @@ Get-Content migrations/003_example.sql | docker compose --env-file .env.docker e
 | `npm.ps1 cannot be loaded` in PowerShell | Execution policy restriction | Use `npm.cmd` or run `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned` |
 | Check exact healthcheck output | Container shows `unhealthy` | `docker inspect --format="{{json .State.Health}}" url-shortener-app` |
 
+## Live Deployment
+
+- **Public API URL:** `https://rate-limited-url-shortener-ya41.onrender.com`
+- **Health Check:** `https://rate-limited-url-shortener-ya41.onrender.com/health`
+- **Cloud Platform:** Render (Singapore region)
+  - **Web Service:** Docker runtime (multi-stage `Dockerfile`, Free tier — $0/mo)
+  - **PostgreSQL:** Managed PostgreSQL 16 (private internal URL, Free tier — expires after 30 days)
+  - **Redis:** Render Key Value (private internal URL, Free tier — 25MB RAM, no persistence)
+- **TLS / HTTPS:** Automatic Render-managed TLS certificate with `301` HTTP → HTTPS redirection.
+
+### Real Measured Latency (Render Free Tier)
+- `GET /health` (cold start after sleep): >30s
+- `GET /health` (warm): `0.645s`
+- `GET /:shortCode` (cache miss): `0.726s`
+- `GET /:shortCode` (Redis cache hit): `0.425s` *(~41% faster)*
+
+### Known Hosting Limitations & Cost
+- **Estimated monthly cost:** **$0/month** on Render Free tiers.
+- **Cold starts:** Free Web Service spins down after ~15 min idle (30–60s wake-up).
+- **Database expiry:** Free PostgreSQL expires after 30 days — export backups with `pg_dump` before expiry (see Database Backup & Restore below).
+- **Redis persistence:** Free Key Value has 25MB RAM and resets on restart (safe for cache + rate limiting).
+
+### Production Observability
+- Lightweight structured JSON request logger in [request-logger.middleware.ts](src/middleware/request-logger.middleware.ts) (logs `timestamp`, `level`, `method`, `path`, `status`, `durationMs` — never headers, bodies, passwords, or JWTs).
+- Live logs and CPU/RAM/DB/Redis metrics available in Render Dashboard (**Logs** and **Metrics** tabs).
+- `app.set('trust proxy', 1)` enabled in [app.ts](src/app.ts) so rate limiting uses the real client IP behind Render's proxy.
+
 ## CI/CD
 
 GitHub Actions workflow at [.github/workflows/ci.yml](.github/workflows/ci.yml) runs on pushes and pull requests to `main`:
@@ -186,3 +213,4 @@ GitHub Actions workflow at [.github/workflows/ci.yml](.github/workflows/ci.yml) 
 3. Applies `migrations/001_create_urls.sql` and `migrations/002_add_users_and_analytics.sql`.
 4. Runs `npm run test:unit`, `npm run test:integration`, and `npm run test:coverage`.
 5. Builds the Docker image with Buildx caching (`push: false`).
+6. On `push` to `main` (only after all checks pass), triggers Render deployment using the `RENDER_DEPLOY_HOOK_URL` GitHub Actions secret.
